@@ -399,6 +399,13 @@ RUN mkdir -p /etc/systemd/logind.conf.d && \
     > /etc/systemd/logind.conf.d/ignore-lid.conf && \
     systemctl enable systemd-logind.service
 
+# The E425 EC leaves the blower off until the APU is already hot.
+# fan_control is read-only after thinkpad_acpi loads, and that module
+# is not in the initramfs, so this file is read from the real root.
+RUN mkdir -p /etc/modprobe.d && \
+    printf 'options thinkpad_acpi fan_control=1\n' \
+    > /etc/modprobe.d/thinkpad_acpi.conf
+
 # Configure nftables firewall
 RUN systemctl enable nftables.service
 COPY nftables.conf /etc/sysconfig/nftables.conf
