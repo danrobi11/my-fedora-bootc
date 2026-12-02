@@ -337,6 +337,9 @@ RUN dnf -y install \
     alsa-utils \
     alsa-lib \
 
+    # E425 blower. The fan_control=1 option below is what lets this write levels.
+    thinkfan \
+
     # for q3rally and xonotic
     # sdl2-compat pulls 128 dependencies!
     # sdl2-compat \
@@ -402,9 +405,38 @@ RUN mkdir -p /etc/systemd/logind.conf.d && \
 # The E425 EC leaves the blower off until the APU is already hot.
 # fan_control is read-only after thinkpad_acpi loads, and that module
 # is not in the initramfs, so this file is read from the real root.
+# thinkfan needs this option. Without it, the kernel rejects fan writes.
 RUN mkdir -p /etc/modprobe.d && \
     printf 'options thinkpad_acpi fan_control=1\n' \
     > /etc/modprobe.d/thinkpad_acpi.conf
+
+# Curve uses the hotter of k10temp and radeon. Idle on this machine is
+# about 59°C, so the blower stays off until 64°C and is already at a
+# middle speed by the CPU sensor's 70°C max rating.
+# The Fedora package ships an example /etc/thinkfan.conf. This replaces it.
+# thinkfan reads /etc/thinkfan.yaml first, then /etc/thinkfan.conf.
+RUN printf '%s\n' \
+    'sensors:' \
+    '  - hwmon: /sys/class/hwmon' \
+    '    name: k10temp' \
+    '    indices: [1]' \
+    '  - hwmon: /sys/class/hwmon' \
+    '    name: radeon' \
+    '    indices: [1]' \
+    'fans:' \
+    '  - tpacpi: /proc/acpi/ibm/fan' \
+    'levels:' \
+    '  - [0, 0, 64]' \
+    '  - [2, 60, 70]' \
+    '  - [4, 66, 78]' \
+    '  - [6, 74, 86]' \
+    '  - [7, 80, 92]' \
+    '  - ["level disengaged", 88, 255]' \
+    > /etc/thinkfan.conf && \
+    mkdir -p /etc/systemd/system/thinkfan.service.d && \
+    printf '[Service]\nRestart=on-failure\nRestartSec=2\n' \
+    > /etc/systemd/system/thinkfan.service.d/restart.conf && \
+    systemctl enable thinkfan.service
 
 # Configure nftables firewall
 RUN systemctl enable nftables.service
