@@ -297,7 +297,7 @@ RUN dnf -y install \
 
     # for emacs
     git-core \
-    gh \
+    # gh \
     words \
     glibc-langpack-en \
     xclip \
