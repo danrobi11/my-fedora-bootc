@@ -288,6 +288,7 @@ RUN dnf -y install \
     # webkit2gtk4.1 \
 
     # internet
+    tor
     iwd \
     # for the CA channel list
     wireless-regdb \
